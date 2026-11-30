@@ -1,13 +1,9 @@
 # ellipticlib
 
 `ellipticlib` is a tiny library built in C used for working with elliptic curves of Weierstrass and general Weierstrass forms:
-$$
-y^2=x^3+ax+b,
-$$
-and:
-$$
-y^2 + axy + by = x^3 + cx^2 + dx + e.
-$$
+$$y^2=x^3+ax+b, $$
+and
+$$y^2 + axy + by = x^3 + cx^2 + dx + e.$$
 
 ## CLI
 
