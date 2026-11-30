@@ -28,6 +28,9 @@ static void usage(const char *prog)
     printf("Author: Rusin Danilo Olegovich <rusindanilo@gmail.com> 2026-today\n");
 }
 
+/* searches a string for signed decimal integers and converts them with
+ * strtoll(), checks for a conversion error and stores them in a given 
+ * output array */
 static int scan_numbers(const char *s, int64 *out, int need, int have)
 {
     while (*s && have < need) {
@@ -47,6 +50,8 @@ static int scan_numbers(const char *s, int64 *out, int need, int have)
     return have;
 }
 
+/* reads the needed number of integers from the given argument
+ * and next arguments and updating the argument index respectively */
 static int read_numbers(int argc, char **argv, int *idx, const char *rest, int need, int64 *out)
 {
     int have = scan_numbers(rest, out, need, 0);
@@ -62,6 +67,9 @@ static int read_numbers(int argc, char **argv, int *idx, const char *rest, int n
     return have == need;
 }
 
+/* prints the j-invariant with invariants. For a rational j-invariant (fraction), it will print 
+ * the full invariant, and when it is irrational it will print said approximation. If it exceeds
+ * a 64-bit range then it will still print an approximation, but gives a warning */
 static void print_j(const invariants *inv)
 {
     rational j;
@@ -77,6 +85,9 @@ static void print_j(const invariants *inv)
     }
 }
 
+/* Prints primes given a bound, elliptic curve and j-invariant. It will find the discriminant factorization
+ * and good/bad primes, alongside reduction mod p, kodaira type (see Elliptic Surfaces on https://en.wikipedia.org/wiki/Elliptic_surface)
+ * this also finds the conductor of said curve */
 static void report_primes(const curve *c, const invariants *inv, uint64 bound)
 {
     uint64 fp[16];
@@ -137,6 +148,11 @@ static void report_primes(const curve *c, const invariants *inv, uint64 bound)
     free(gp);
 }
 
+/* For a given curve, invariants, prime number, and projective points, it finds and initializes
+ * a base field. Gives frobenius trace (a_p = p+1 - #E(F_p) for a finite field F_p), projective points
+ * and if it satisfies the hasse bound, etc. Checks supersingularity. When checking the base field, it
+ * will error if a prime is too big (exceeds 2^32). Finds kodaira type, checks anomalous-ness of a curve,
+ * finds j-invariant mod p and when doing projective operations, gives the point at infinity (O) */
 static void report_field(const curve *c, const invariants *inv, uint64 p,
                          int have_pt, int64 px, int64 py)
 {
@@ -191,7 +207,7 @@ static void report_field(const curve *c, const invariants *inv, uint64 p,
             }
         } else if (ff_find_point(&f, &pt)) {
             have = 1;
-            printf("sample point found by search\n");
+            printf("sample point found by search\n"); // brute-force algorhitm
         }
         if (have) {
             point d = ff_add(&f, pt, pt);
@@ -208,6 +224,7 @@ static void report_field(const curve *c, const invariants *inv, uint64 p,
     }
 }
 
+/* Main function. Launches the cli, calls appropriate function when needed. Arguments and usage listed in static void usage(const char *prog); */
 int main(int argc, char **argv)
 {
     curve curve;
@@ -300,7 +317,7 @@ int main(int argc, char **argv)
         return 0;
     }
     printf("nonsingular: yes\n");
-    print_j(&inv);
+    print_j(&inv); // print j-invariant
     if (short_model(&inv, &sa, &sb))
         printf("short weierstrass model over Q: y^2 = x^3 + (%lld)*x + (%lld)\n",
                (long long)sa, (long long)sb);

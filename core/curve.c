@@ -91,6 +91,7 @@ int is_nonsingular(const invariants *inv)
     return inv->disc != 0;
 }
 
+// Finds rational j-invariant
 int j_invariant(const invariants *inv, rational *j)
 {
     int64 num, g;
@@ -118,6 +119,7 @@ int j_invariant(const invariants *inv, rational *j)
     return 1;
 }
 
+// Approximates j-invariant if it isn't rational
 double j_invariant_approx(const invariants *inv)
 {
     long double c4 = (long double)inv->c4;
@@ -138,6 +140,7 @@ int short_model(const invariants *inv, int64 *a, int64 *b)
     return 1;
 }
 
+// Searches for base field for a curve, prime, buffer and size n
 void base_field(const curve *c, uint64 p, char *buf, size_t n)
 {
     (void)c;
@@ -150,6 +153,7 @@ void base_field(const curve *c, uint64 p, char *buf, size_t n)
         snprintf(buf, n, "invalid: %llu is not prime", (unsigned long long)p);
 }
 
+// Helper function for appending stuff
 static size_t append(char *buf, size_t n, size_t pos, int64 c, const char *mono, int first)
 {
     uint64 mag;
@@ -173,6 +177,7 @@ static size_t append(char *buf, size_t n, size_t pos, int64 c, const char *mono,
     return pos + (size_t)w;
 }
 
+// Generates text for an equation for a given curve
 void equation(const curve *c, char *buf, size_t n)
 {
     size_t pos = 0;

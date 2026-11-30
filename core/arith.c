@@ -190,6 +190,7 @@ int factor(uint64 n, uint64 *primes, int *exps, int max)
     return out;
 }
 
+// Valuation helper mod p
 int valuation(int64 n, uint64 p)
 {
     uint64 m;
@@ -204,6 +205,7 @@ int valuation(int64 n, uint64 p)
     return v;
 }
 
+// Implements Legendre symbol in modular arithmetic
 int legendre(int64 a, uint64 p)
 {
     uint64 r = modint(a, p);

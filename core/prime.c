@@ -8,6 +8,7 @@ static uint64 abs_u(int64 v)
     return v < 0 ? (uint64)0 - (uint64)v : (uint64)v;
 }
 
+// Looks for prime factors of a given curve's discriminant, which are the bad primes
 int bad_primes(const invariants *inv, uint64 *primes, int max)
 {
     uint64 fp[16];
@@ -21,6 +22,7 @@ int bad_primes(const invariants *inv, uint64 *primes, int max)
     return k < max ? k : max;
 }
 
+// Checks if a prime is good for an invariant and prime
 int is_good_prime(const invariants *inv, uint64 p)
 {
     if (inv->disc == 0)
@@ -28,6 +30,7 @@ int is_good_prime(const invariants *inv, uint64 p)
     return modint(inv->disc, p) != 0;
 }
 
+// Returns good primes up to a uint64 bound
 int good_primes_upto(const invariants *inv, uint64 bound, uint64 *out, int max)
 {
     int cnt = 0;
@@ -72,6 +75,9 @@ static int neg_is_square(int64 v, uint64 p)
     return powmod(n, (p - 1) / 2, p) == 1;
 }
 
+/* Checks the reduction type of the curve, its minimal discrmininant valuation, conductor exponent,
+ * and Kodara symbol at some given prime. Good reduction can be handled directly and uses Tate's algorhitm
+ * for primes greater or equal to 5 and separate algorhitms for p=2 or p=3 */
 prime_info inf_prime(const curve *c, const invariants *inv, uint64 p)
 {
     prime_info r;
@@ -149,6 +155,7 @@ prime_info inf_prime(const curve *c, const invariants *inv, uint64 p)
     return r;
 }
 
+// Finds conductor of a curve. If the conductor exponent is less than 0, it returns 0. When found the conductor, returns 1 and stores in *n
 int conductor(const curve *c, const invariants *inv, int64 *n)
 {
     uint64 bad[16];
@@ -164,12 +171,13 @@ int conductor(const curve *c, const invariants *inv, int64 *n)
         for (e = 0; e < info.conductor_exp; e++) {
             if (!mul_chk(total, (int64)bad[i], &total))
                 return 0;
-        }
+        } // multiply the total by bad[i]^conductor_exp
     }
     *n = total;
     return 1;
 }
 
+// Formats reduction name for a given reduction
 const char *reduction_name(reduction t)
 {
     switch (t) {
@@ -180,7 +188,7 @@ const char *reduction_name(reduction t)
     case mult_nonsplit:
         return "non-split multiplicative";
     case mult_unknown:
-        return "multiplicative (splitting undetermined)";
+        return "multiplicative (splitting undecided)";
     case additive:
         return "additive";
     case additive_or_nonminimal:

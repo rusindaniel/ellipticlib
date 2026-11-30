@@ -1,8 +1,12 @@
 #include <stdlib.h>
 #include <ff.h>
 
+/* This file is for working with curves over finite fields F_p for a prime p */
+
+// Table limit
 #define table_limit 67108864ULL
 
+// Initialize finite field operations for a given curve and prime
 int ff_init(ff *f, const curve *c, uint64 p)
 {
     if (p < 2 || p > 4294967295ULL || !is_prime(p))
@@ -16,21 +20,25 @@ int ff_init(ff *f, const curve *c, uint64 p)
     return 1;
 }
 
+// Addition
 static uint64 fadd(const ff *f, uint64 a, uint64 b)
 {
     return (a + b) % f->p;
 }
 
+// Subtraction
 static uint64 fsub(const ff *f, uint64 a, uint64 b)
 {
     return (a + f->p - b) % f->p;
 }
 
+// Multiplication
 static uint64 fmul(const ff *f, uint64 a, uint64 b)
 {
     return mulmod(a, b, f->p);
 }
 
+// Inverse
 static uint64 finv(const ff *f, uint64 a)
 {
     int64_t t = 0, nt = 1;
@@ -49,6 +57,7 @@ static uint64 finv(const ff *f, uint64 a)
     return (uint64)t;
 }
 
+// Gives point at infinity (O), it is the identity element when working with points on a curve
 point ff_infinity(void)
 {
     point r;
@@ -58,6 +67,7 @@ point ff_infinity(void)
     return r;
 }
 
+// Checks if a point is on the elliptic curve
 int ff_on_curve(const ff *f, point pt)
 {
     uint64 x2, lhs, rhs;
@@ -73,6 +83,7 @@ int ff_on_curve(const ff *f, point pt)
     return lhs == rhs;
 }
 
+// Finds additive inverse of a point of the curve
 point ff_neg(const ff *f, point pt)
 {
     if (pt.inf)
@@ -81,6 +92,7 @@ point ff_neg(const ff *f, point pt)
     return pt;
 }
 
+// Add two points on a curve
 point ff_add(const ff *f, point a, point b)
 {
     uint64 lam, nu, den, inv, x3, y3;
@@ -118,9 +130,10 @@ point ff_add(const ff *f, point a, point b)
     return r;
 }
 
+// Multiply two points on a curve
 point ff_mul(const ff *f, point pt, uint64 k)
 {
-    point acc = ff_infinity();
+    point acc = ff_infinity(); // Account for point at infinity
     while (k) {
         if (k & 1)
             acc = ff_add(f, acc, pt);
@@ -130,12 +143,13 @@ point ff_mul(const ff *f, point pt, uint64 k)
     return acc;
 }
 
+// Search for a point on a curve
 int ff_find_point(const ff *f, point *out)
 {
     uint64 x, y;
     point cand;
     cand.inf = 0;
-    for (x = 0; x < f->p; x++) {
+    for (x = 0; x < f->p; x++) { // Brute force algorhitm
         for (y = 0; y < f->p; y++) {
             cand.x = x;
             cand.y = y;
@@ -148,6 +162,13 @@ int ff_find_point(const ff *f, point *out)
     return 0;
 }
 
+/* Order of a point on the curve, uses prime factorization to get the smallest 
+ * integer n so that nP = O, the point at inifnity, and P is the given point. Initialize
+ * and store the group_order in variable o (don't confuse with point at infinity, which is O)
+ * Then factorize and decompose the group order into prime factors and exponents. 
+ * After factoring, test if multiplying by o/q gives the point at infinity and, if it does, we 
+ * remove the said factor from o and it becomes o/q which gives the point at infinity. At the
+ * end it returns the said o which is the found order of the point */
 uint64 ff_point_order(const ff *f, point pt, uint64 group_order)
 {
     uint64 primes[16];
@@ -169,6 +190,13 @@ uint64 ff_point_order(const ff *f, point pt, uint64 group_order)
     return o;
 }
 
+/* Number of projective points for a curve, invariant and prime. For p=2 the odd-characteristic formula 
+ * does not work, so we check the 4 affine coordinates manually including the point at infinity. For small enough
+ * primes we allocate some array sq and mark every quadratic. residue mod p which can speed up said checks. Reduce
+ * b_2 b_4 and b_6 mod p using the given curve's Weierstrass-invariants and count points by eval'ing the cubic expr:
+ * - f(x) = 4x^3 + b_2 x^2 + 2b_4 x + b_6. 
+ * For every nonzero val. it checks if it is a quadratic. residue which would contribute +1, and if not it contributes -1. 
+ * Returning, it frees allocated memory (square table) and returns the found point count. */
 uint64 ff_count_points(const curve *c, const invariants *inv, uint64 p)
 {
     ff f;
@@ -216,26 +244,32 @@ uint64 ff_count_points(const curve *c, const invariants *inv, uint64 p)
     return (uint64)((long long)p + 1 + s);
 }
 
+// Find frobenius trace a_p = p+1 - #E(F_p)
 int64 ff_trace(uint64 p, uint64 count)
 {
     return (int64)p + 1 - (int64)count;
 }
 
+// Check if the Hasse bound works (|#E(F_p) - (p+1)| is less than or equal to 2 sqrt p)
 int ff_hasse_holds(uint64 p, int64 ap)
 {
     return ap * ap <= 4 * (int64)p;
 }
 
+// Checks if a curve is supersingular. That is, a_p is identically 0 mod p
 int ff_is_supersingular(uint64 p, int64 ap)
 {
     return ap % (int64)p == 0;
 }
 
+// Checks if a curve is anomalous. That is, #E(F_p) = p. This is also a_p = 1
 int ff_is_anomalous(uint64 p, uint64 count)
 {
     return p == count;
 }
 
+// Finds j-invariant using modular arithmetic. Uses j(E) = c_{4}^3 Delta^{-1} mod p, c_4 is the 4th invariant of said curve, Delta is the discriminant and Delta^{-1}
+// is the modular mul. inverse of Delta
 int ff_j_invariant(const invariants *inv, uint64 p, uint64 *j)
 {
     ff f;
