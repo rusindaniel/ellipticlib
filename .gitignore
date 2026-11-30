@@ -1,0 +1,7 @@
+.so
+.a
+.exe
+.elf
+.o
+/build/
+/docs/

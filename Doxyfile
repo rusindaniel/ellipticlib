@@ -1,0 +1,24 @@
+PROJECT_NAME           = "ellipticlib"
+PROJECT_BRIEF          = "C library for elliptic curves and number theory"
+PROJECT_VERSION        = 1.0
+
+OUTPUT_DIRECTORY       = docs
+INPUT                  = lib
+FILE_PATTERNS          = *.h
+RECURSIVE              = YES
+
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = NO
+
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+
+HAVE_DOT               = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+
+QUIET                  = NO
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
